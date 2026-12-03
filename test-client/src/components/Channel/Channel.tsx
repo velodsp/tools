@@ -10,6 +10,7 @@ import Fader from "../Fader/Fader.tsx";
 import EqPreview from "../EqGraphSvg/EqPreview.tsx";
 import {useNavigate} from "react-router";
 import NumericInput from "../NumericInput.tsx";
+import LevelMeter from "../LevelMeter/LevelMeter.tsx";
 
 interface ChannelProps {
   channel: DspInput | DspOutput;
@@ -19,14 +20,14 @@ interface ChannelProps {
   setChannelMuted: (muted: boolean) => Promise<number>;
   setChannelPeqEnabled: (enabled: boolean) => Promise<number>;
   chType: "input" | "output";
-  chNumber: number;
+  chIdx: number;
 }
 
 const dbMarkers = [10, 5, 0, -5, -10, -20, -40, -70];
 
 const Channel: FC<ChannelProps> = ({
                                      chType,
-                                     chNumber,
+                                     chIdx,
                                      channel,
                                      revision,
                                      setChannelGain,
@@ -54,8 +55,8 @@ const Channel: FC<ChannelProps> = ({
   return (
     <div className={s.channel}>
       <button className={s.channelEdit}
-              onClick={() => navigate(`/channel/${chType}/${chNumber}`)}>
-        {(chType === "input" ? "In" : "Out") + "-" + chNumber}
+              onClick={() => navigate(`/channel/${chType}/${chIdx + 1}`)}>
+        {(chType === "input" ? "In" : "Out") + "-" + (chIdx + 1)}
       </button>
       <div className={s.quickToggles}>
         <button className={classNames(s.quickToggle, peqEnabled && s.quickToggleEnabled)}
@@ -88,6 +89,7 @@ const Channel: FC<ChannelProps> = ({
                  updateGain(0);
                  void flushGain();
                }}/>
+        <LevelMeter chType={chType} chIdx={chIdx}/>
       </div>
       <div className={s.controls}>
         <NumericInput value={gain} onCommit={(val) => {

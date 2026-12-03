@@ -10,6 +10,7 @@ import type {
 } from "./protocol.ts";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useWebSocket} from "../transport/useWebsocket.ts";
+import {useDspStore} from "./dspStore.ts";
 
 class DspProtocolError extends Error {
   public readonly field?: string;
@@ -63,6 +64,14 @@ export const useDspClient = (url: string) => {
     }
 
     const message = raw as DspMessage;
+
+    if (message.type === "levels") {
+      useDspStore.getState().setLevels({
+        inputs: message.inputs,
+        outputs: message.outputs
+      });
+      return;
+    }
 
     if(message.type === "heartbeat") {
       lastHeartbeatRef.current = Date.now();

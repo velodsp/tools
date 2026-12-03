@@ -67,6 +67,15 @@ export interface ErrorResponse {
   };
 }
 
+export interface ChannelLevels {
+  inputs: number[];
+  outputs: number[];
+}
+
+export interface ChannelLevelsMessage extends ChannelLevels {
+  type: "levels";
+}
+
 export interface ChannelGainChange extends ChannelTarget {
   type: "channel_gain";
   gain_db: number;
@@ -180,7 +189,8 @@ export type DspMessage =
   | HelloMessage
   | DspResponse
   | StateUpdateMessage
-  | HeartbeatMessage;
+  | HeartbeatMessage
+  | ChannelLevelsMessage;
 
 export const inputTarget = (channel: number): ChannelTarget => ({
   channel_type: "input",

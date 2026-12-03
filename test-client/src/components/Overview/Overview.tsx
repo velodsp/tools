@@ -23,7 +23,7 @@ const Overview: FC<OverviewProps> = ({state, revision, setChannelMuted, setChann
                        setChannelMuted={(muted: boolean) => setChannelMuted(inputTarget(i), muted)}
                        setChannelPeqEnabled={(enabled: boolean) => setChannelPeqEnabled(inputTarget(i), enabled)}
                        chType={"input"}
-                       chNumber={i + 1}/>
+                       chIdx={i}/>
             )}
               <div className={s.spacing}></div>
             {state.dsp.outputs.map((c, i) =>
@@ -33,7 +33,7 @@ const Overview: FC<OverviewProps> = ({state, revision, setChannelMuted, setChann
                        setChannelMuted={(muted: boolean) => setChannelMuted(outputTarget(i), muted)}
                        setChannelPeqEnabled={(enabled: boolean) => setChannelPeqEnabled(outputTarget(i), enabled)}
                        chType={"output"}
-                       chNumber={i + 1}/>
+                       chIdx={i}/>
             )}
           </div>
       }
