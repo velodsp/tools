@@ -78,6 +78,15 @@ const Fader: FC<FaderProps> = ({value, onCommit, onChange, onDoubleClick}) => {
              adjustByDb(-0.1);
            }
          }}
+         onWheel={(e) => {
+           e.preventDefault();
+
+           if (e.deltaY < 0) {
+             adjustByDb(0.1);
+           } else if (e.deltaY > 0) {
+             adjustByDb(-0.1);
+           }
+         }}
          onKeyUp={(e) => {
            if (e.key === "ArrowUp" || e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft") {
              if (keyboardEditing.current) {

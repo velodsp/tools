@@ -83,7 +83,7 @@ const Channel: FC<ChannelProps> = ({
             </div>
           ))}
         </div>
-        <Fader value={dbToSlider(gain)} onChange={(value) => updateGain(sliderToDb(value))}
+        <Fader value={dbToSlider(gain)} onChange={(value) => updateGain(Math.round(sliderToDb(value) * 10) / 10)}
                onCommit={() => flushGain()}
                onDoubleClick={() => {
                  updateGain(0);
