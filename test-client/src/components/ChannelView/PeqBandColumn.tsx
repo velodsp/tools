@@ -1,19 +1,18 @@
 import classNames from "classnames";
 import s from "./ChannelView.module.css";
 import type {ChannelPeqBandPatch, ChannelTarget, PeqBand} from "../../dsp/protocol.ts";
-import type {FC} from "react";
+import {type FC, useRef} from "react";
 import {useToggleControl} from "../Channel/useToggleControl.ts";
 import {useNumericControl} from "../Channel/useNumericControl.ts";
 import NumericInput from "../NumericInput.tsx";
 import {
+  clampPeqQ,
+  decodePeqShape, encodePeqShape,
   formatDb, formatHz,
   formatQ,
   MAX_PEQ_HZ,
-  MAX_PEQ_Q,
   MIN_PEQ_HZ,
-  MIN_PEQ_Q,
-  parseDbInput, parseHzInput,
-  parseQInput
+  parseDbInput, parseHzInput, parsePeqQInput
 } from "../Channel/parseUtils.ts";
 import {MAX_PEQ_GAIN_DB, MIN_PEQ_GAIN_DB} from "../Channel/sliderMappingUtils.ts";
 
@@ -30,19 +29,64 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
     setToggled: (toggled: boolean) => setChannelPeqBand({enabled: toggled, channel, channel_type}, idx)
   });
 
+  const uiQ = decodePeqShape(band.q, band.type, band.gain_db);
+
+  const qRef = useRef(uiQ);
+  const gainRef = useRef(band.gain_db);
+
   const {value: gain, updateValue: updateGain, flushValue: flushGain} = useNumericControl({
     authoritativeValue: band.gain_db,
     revision,
-    setValue: (value: number) => setChannelPeqBand({gain_db: value, channel, channel_type}, idx),
+
+    setValue: (value: number) => {
+      gainRef.current = value;
+
+      if (band.type === "peak") {
+        return setChannelPeqBand({gain_db: value, channel, channel_type}, idx);
+      }
+
+      // gain change can change the valid q range
+      const nextQ = clampPeqQ(qRef.current, band.type, value);
+
+      if (nextQ === null) {
+        throw new RangeError("Invalid shelf Q range");
+      }
+
+      // send both gain and calculated s
+      const request = setChannelPeqBand({
+        gain_db: value,
+        q: encodePeqShape(nextQ, band.type, value),
+        channel,
+        channel_type
+      }, idx);
+
+      qRef.current = nextQ;
+
+      setLocalQ(nextQ, request);
+
+      return request;
+    },
+
     errorMessage: "Could not set band gain"
   });
 
-  const {value: q, updateValue: updateQ, flushValue: flushQ} = useNumericControl({
-    authoritativeValue: band.q,
+  const {value: q, updateValue: updateQ, setLocalValue: setLocalQ, flushValue: flushQ} = useNumericControl({
+    authoritativeValue: uiQ,
     revision,
-    setValue: (value: number) => setChannelPeqBand({q: value, channel, channel_type}, idx),
-    errorMessage: "Could not set band q"
+
+    setValue: (value: number) => {
+      qRef.current = value;
+
+      return setChannelPeqBand({
+        q: encodePeqShape(value, band.type, gainRef.current), channel, channel_type
+      }, idx);
+    },
+
+    errorMessage: "Could not set band Q"
   });
+
+  qRef.current = q;
+  gainRef.current = gain;
 
   const {value: frequency, updateValue: updateFrequency, flushValue: flushFrequency} = useNumericControl({
     authoritativeValue: band.frequency_hz,
@@ -61,13 +105,15 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
         void flushFrequency();
       }} parse={val => parseHzInput(val, MIN_PEQ_HZ, MAX_PEQ_HZ)} format={formatHz} maxLength={7} unit={"Hz"}/>
       <NumericInput disabled={!band.enabled} wrapperClassName={s.bandQInput} value={q} onCommit={(val) => {
+        qRef.current = val;
         updateQ(val);
         void flushQ();
-      }} parse={val => parseQInput(val, MIN_PEQ_Q, MAX_PEQ_Q)} format={formatQ} maxLength={5}/>
+      }} parse={val => parsePeqQInput(val, band.type, gain)} format={formatQ} maxLength={6}/>
       <NumericInput disabled={!band.enabled} wrapperClassName={s.bandGain} value={gain} onCommit={(val) => {
         updateGain(val);
         void flushGain();
-      }} parse={val => parseDbInput(val, MIN_PEQ_GAIN_DB, MAX_PEQ_GAIN_DB)} format={formatDb} maxLength={5} unit={"dB"}/>
+      }} parse={val => parseDbInput(val, MIN_PEQ_GAIN_DB, MAX_PEQ_GAIN_DB)} format={formatDb} maxLength={5}
+                    unit={"dB"}/>
       <button onClick={() => toggleEnable()}
               className={classNames(s.bandEnable, enableToggled && s.bandEnabled)}>{enableToggled ? "On" : "Off"}</button>
     </div>

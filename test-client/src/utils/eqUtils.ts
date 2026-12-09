@@ -53,6 +53,69 @@ export function calculatePeakingCoefficients(frequencyHz: number, gainDb: number
   };
 }
 
+
+export function calculateShelfCoefficients(frequencyHz: number, gainDb: number, slope: number, sampleRate: number, highShelf: boolean): NormalizedBiquadCoefficients {
+  // https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html -> Low shelf (29), High shelf (30)
+
+  // clamp frequency to >= 1 and <= sampleRate / 2 - 1
+  const frequency = Math.min(
+    Math.max(frequencyHz, 1),
+    sampleRate / 2 - 1
+  );
+
+  // invalid shelf slope
+  const safeSlope = Math.max(slope, 0.001);
+
+  const A = Math.pow(10, gainDb / 40);
+  const omega = 2 * Math.PI * frequency / sampleRate;
+
+  const sine = Math.sin(omega);
+  const cosine = Math.cos(omega);
+
+  const inverseA = 1 / A;
+  const sqrtA = Math.sqrt(A);
+
+  const slopeTerm = (A + inverseA) * (1 / safeSlope - 1) + 2;
+
+  const alpha = (sine / 2) * Math.sqrt(slopeTerm);
+  const twoSqrtAAlpha = 2 * sqrtA * alpha;
+
+  let b0: number;
+  let b1: number;
+  let b2: number;
+  let a0: number;
+  let a1: number;
+  let a2: number;
+
+  if (!highShelf) {
+    // low shelf
+    b0 = A * ((A + 1) - (A - 1) * cosine + twoSqrtAAlpha);
+    b1 = 2 * A * ((A - 1) - (A + 1) * cosine);
+    b2 = A * ((A + 1) - (A - 1) * cosine - twoSqrtAAlpha);
+    a0 = (A + 1) + (A - 1) * cosine + twoSqrtAAlpha;
+    a1 = -2 * ((A - 1) + (A + 1) * cosine);
+    a2 = (A + 1) + (A - 1) * cosine - twoSqrtAAlpha;
+
+  } else {
+    // high shelf
+    b0 = A * ((A + 1) + (A - 1) * cosine + twoSqrtAAlpha);
+    b1 = -2 * A * ((A - 1) + (A + 1) * cosine);
+    b2 = A * ((A + 1) + (A - 1) * cosine - twoSqrtAAlpha);
+    a0 = (A + 1) - (A - 1) * cosine + twoSqrtAAlpha;
+    a1 = 2 * ((A - 1) - (A + 1) * cosine);
+    a2 = (A + 1) - (A - 1) * cosine - twoSqrtAAlpha;
+  }
+
+  return {
+    b0: b0 / a0,
+    b1: b1 / a0,
+    b2: b2 / a0,
+    a1: a1 / a0,
+    a2: a2 / a0
+  };
+}
+
+
 export function biquadMagnitudeDb(coefficients: NormalizedBiquadCoefficients, frequencyHz: number, sampleRate: number) {
   // https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html
 
@@ -84,13 +147,21 @@ export function combinedResponseDb(bands: PeqBand[], frequencyHz: number, sample
   return bands
     .filter(band => band.enabled)
     .reduce((totalDb, band) => {
-      if(band.type !== "peak") {
-        return totalDb;
+      let coefficients: NormalizedBiquadCoefficients;
+
+      switch(band.type) {
+        case "peak":
+          coefficients = calculatePeakingCoefficients(band.frequency_hz, band.gain_db, band.q, sampleRate);
+          break;
+        case "low_shelf":
+          coefficients = calculateShelfCoefficients(band.frequency_hz, band.gain_db, band.q, sampleRate, false);
+          break;
+        case "high_shelf":
+          coefficients = calculateShelfCoefficients(band.frequency_hz, band.gain_db, band.q, sampleRate, true);
+          break;
       }
 
-      const coefficients = calculatePeakingCoefficients(band.frequency_hz, band.gain_db, band.q, sampleRate);
-
-      return (totalDb + biquadMagnitudeDb(coefficients, frequencyHz, sampleRate));
+      return totalDb + biquadMagnitudeDb(coefficients, frequencyHz, sampleRate);
     }, 0);
 }
 
@@ -103,6 +174,28 @@ export function createLogFrequencies(minHz: number, maxHz: number, count: number
     return Math.pow(10, minLog + ratio * (maxLog - minLog));
   });
 }
+
+export function shelfSToQ(s: number, gainDb: number) {
+  if (!Number.isFinite(s) || s <= 0) throw new RangeError("S must be positive");
+  if (!Number.isFinite(gainDb)) throw new RangeError("Invalid gain");
+
+  const c = 2 * Math.cosh((Math.LN10 / 40) * gainDb);
+  const inverseQ2 = c * (1 / s - 1) + 2;
+
+  if (inverseQ2 <= 0) throw new RangeError("S too high for gain");
+
+  return 1 / Math.sqrt(inverseQ2);
+}
+
+export function shelfQToS(q: number, gainDb: number) {
+  if (!Number.isFinite(q) || q <= 0) throw new RangeError("Q must be positive");
+  if (!Number.isFinite(gainDb)) throw new RangeError("Invalid gain");
+
+  const c = 2 * Math.cosh((Math.LN10 / 40) * gainDb);
+
+  return c / (c + 1 / (q * q) - 2);
+}
+
 
 export const EQ_HUES = [0, 35, 60, 130, 180, 210, 280, 325];
 export const createEqColor = (index: number) => `hsl(${EQ_HUES[index % EQ_HUES.length]} 75% 55%)`;

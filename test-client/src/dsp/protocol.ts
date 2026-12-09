@@ -1,7 +1,9 @@
 export type ChannelType = "input" | "output";
 
 export type FilterType =
-  | "peak";
+  | "peak"
+  | "low_shelf"
+  | "high_shelf";
 
 export interface ChannelTarget {
   channel_type: ChannelType;

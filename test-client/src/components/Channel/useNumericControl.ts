@@ -20,6 +20,7 @@ export function useNumericControl({
   const [draftValue, setDraftValue] = useState<number | null>(null);
   const [pendingRevision, setPendingRevision] = useState<number | null>(null);
   const latestRequestId = useRef(0);
+  const localUpdateId = useRef(0);
 
   const latestRequest = useRef<Promise<number> | null>(null);
 
@@ -42,8 +43,28 @@ export function useNumericControl({
   }, throttleMs);
 
   const updateValue = (value: number) => {
+    ++localUpdateId.current;
+    setPendingRevision(null);
     setDraftValue(value);
     sender.send(value);
+  };
+
+  const setLocalValue = (value: number, request: Promise<number>) => {
+    const updateId = ++localUpdateId.current;
+
+    setDraftValue(value);
+    setPendingRevision(null);
+
+    void request.then(nextRevision => {
+      if (updateId !== localUpdateId.current) return;
+
+      setPendingRevision(nextRevision);
+    }).catch(() => {
+      if (updateId !== localUpdateId.current) return;
+
+      setDraftValue(null);
+      setPendingRevision(null);
+    });
   };
 
   const flushValue = async () => {
@@ -71,6 +92,7 @@ export function useNumericControl({
   return {
     value: draftValue ?? authoritativeValue,
     updateValue,
+    setLocalValue,
     flushValue
   };
 }
