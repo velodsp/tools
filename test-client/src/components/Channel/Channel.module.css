@@ -194,6 +194,7 @@
     color: #a9a9a9;
     transform: translateY(-50%);
     pointer-events: none;
+    user-select: none;
 }
 
 .eqSpan {

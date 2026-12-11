@@ -2,29 +2,29 @@ import {useEffect, useRef, useState} from "react";
 import {useThrottledValueCallback} from "./useThrottledValueCallback.ts";
 import toast from "react-hot-toast";
 
-interface UseNumericControlProps {
-  authoritativeValue: number;
+interface UseValueControlProps<T extends string | number> {
+  authoritativeValue: T;
   revision: number;
-  setValue: (value: number) => Promise<number>;
+  setValue: (value: T) => Promise<number>;
   throttleMs?: number;
   errorMessage?: string;
 }
 
-export function useNumericControl({
+export function useValueControl<T extends string | number>({
                                     authoritativeValue,
                                     revision,
                                     setValue,
                                     throttleMs = 50,
                                     errorMessage = "Could not update value"
-                                  }: UseNumericControlProps) {
-  const [draftValue, setDraftValue] = useState<number | null>(null);
+                                  }: UseValueControlProps<T>) {
+  const [draftValue, setDraftValue] = useState<T | null>(null);
   const [pendingRevision, setPendingRevision] = useState<number | null>(null);
   const latestRequestId = useRef(0);
   const localUpdateId = useRef(0);
 
   const latestRequest = useRef<Promise<number> | null>(null);
 
-  const sender = useThrottledValueCallback((value) => {
+  const sender = useThrottledValueCallback<T>((value) => {
     const requestId = ++latestRequestId.current;
 
     const request = setValue(value);
@@ -42,14 +42,14 @@ export function useNumericControl({
     });
   }, throttleMs);
 
-  const updateValue = (value: number) => {
+  const updateValue = (value: T) => {
     ++localUpdateId.current;
     setPendingRevision(null);
     setDraftValue(value);
     sender.send(value);
   };
 
-  const setLocalValue = (value: number, request: Promise<number>) => {
+  const setLocalValue = (value: T, request: Promise<number>) => {
     const updateId = ++localUpdateId.current;
 
     setDraftValue(value);

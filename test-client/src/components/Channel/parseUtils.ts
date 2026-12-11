@@ -139,3 +139,20 @@ export function encodePeqShape(uiQ: number, type: FilterType, gainDb: number): n
 
   return shelfQToS(safeQ, gainDb);
 }
+
+export const DEFAULT_PEAK_Q = 0.70710678;
+export const DEFAULT_SHELF_S = 1.0;
+
+export function getDefaultPeqDspShape(type: FilterType) {
+  switch (type) {
+    case "peak":
+      return DEFAULT_PEAK_Q;
+
+    case "low_shelf":
+    case "high_shelf":
+      return DEFAULT_SHELF_S;
+
+    default:
+      return null;
+  }
+}

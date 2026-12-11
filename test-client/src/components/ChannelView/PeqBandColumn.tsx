@@ -3,7 +3,7 @@ import s from "./ChannelView.module.css";
 import type {ChannelPeqBandPatch, ChannelTarget, PeqBand} from "../../dsp/protocol.ts";
 import {type FC, useRef} from "react";
 import {useToggleControl} from "../Channel/useToggleControl.ts";
-import {useNumericControl} from "../Channel/useNumericControl.ts";
+import {useValueControl} from "../Channel/useValueControl.ts";
 import NumericInput from "../NumericInput.tsx";
 import {
   clampPeqQ,
@@ -15,6 +15,7 @@ import {
   parseDbInput, parseHzInput, parsePeqQInput
 } from "../Channel/parseUtils.ts";
 import {MAX_PEQ_GAIN_DB, MIN_PEQ_GAIN_DB} from "../Channel/sliderMappingUtils.ts";
+import PeqFilterButton from "./PeqFilterButton.tsx";
 
 interface PeqBandColumnProps extends ChannelTarget {
   revision: number;
@@ -34,7 +35,7 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
   const qRef = useRef(uiQ);
   const gainRef = useRef(band.gain_db);
 
-  const {value: gain, updateValue: updateGain, flushValue: flushGain} = useNumericControl({
+  const {value: gain, updateValue: updateGain, flushValue: flushGain} = useValueControl<number>({
     authoritativeValue: band.gain_db,
     revision,
 
@@ -70,7 +71,7 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
     errorMessage: "Could not set band gain"
   });
 
-  const {value: q, updateValue: updateQ, setLocalValue: setLocalQ, flushValue: flushQ} = useNumericControl({
+  const {value: q, updateValue: updateQ, setLocalValue: setLocalQ, flushValue: flushQ} = useValueControl<number>({
     authoritativeValue: uiQ,
     revision,
 
@@ -88,7 +89,7 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
   qRef.current = q;
   gainRef.current = gain;
 
-  const {value: frequency, updateValue: updateFrequency, flushValue: flushFrequency} = useNumericControl({
+  const {value: frequency, updateValue: updateFrequency, flushValue: flushFrequency} = useValueControl<number>({
     authoritativeValue: band.frequency_hz,
     revision,
     setValue: (value: number) => setChannelPeqBand({frequency_hz: value, channel, channel_type}, idx),
@@ -114,6 +115,8 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
         void flushGain();
       }} parse={val => parseDbInput(val, MIN_PEQ_GAIN_DB, MAX_PEQ_GAIN_DB)} format={formatDb} maxLength={5}
                     unit={"dB"}/>
+      <PeqFilterButton filterType={band.type} bandIdx={idx} setChannelPeqBand={setChannelPeqBand} channel={channel}
+                       channel_type={channel_type} revision={revision}/>
       <button onClick={() => toggleEnable()}
               className={classNames(s.bandEnable, enableToggled && s.bandEnabled)}>{enableToggled ? "On" : "Off"}</button>
     </div>

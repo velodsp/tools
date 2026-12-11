@@ -85,7 +85,7 @@
     margin: 0;
 }
 
-.bandEnable {
+.bandEnable, .eqFilterBtn {
     transition: 0.1s;
     user-select: none;
     padding: 0.5rem;
@@ -109,7 +109,7 @@
     filter: brightness(0.75);
 }
 
-.bandDisabled input, .bandDisabled .bandNo, .bandDisabled span {
+.bandDisabled input, .bandDisabled .bandNo, .bandDisabled span, .bandDisabled .eqFilterBtn {
     filter: brightness(0.3) contrast(0.8);
     pointer-events: none;
 }
@@ -145,6 +145,10 @@
     width: 9ch;
 }
 
+.bandType {
+    width: 32px;
+}
+
 .bandQInput > input {
     padding: 8px;
 }
@@ -160,4 +164,63 @@
 
 .bandNoHeader {
     width: 4ch;
+}
+
+.eqFilterBtn {
+    width: 36px;
+    aspect-ratio: 1;
+    padding: 2px;
+    border: none;
+    background-color: #404040;
+}
+
+.eqFilterBtn:hover {
+    background-color: #494949;
+}
+
+.eqFilterContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.filterMenuContainer {
+    position: relative;
+}
+
+.filterMenu {
+    z-index: 1;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    padding: 2px;
+    border-radius: 2px;
+    display: flex;
+    justify-content: flex-start;
+    gap: 2px;
+    background-color: #343434;
+}
+
+.eqFilterOption {
+    width: 26px;
+    height: 26px;
+    background-color: #595959;
+    border-radius: 2px;
+    transition: 0.1s;
+    border: none;
+    cursor: pointer;
+    color: #d8d8d8;
+}
+
+.eqFilterOption:hover {
+    color: hsl(218 100% 69%);
+}
+
+.filterBtnMenuOpen {
+    background-color: #595959 !important;
+    color: hsl(218 100% 69%);
+}
+
+.eqFilterOptionActive {
+    color: hsl(218 100% 69%);
 }

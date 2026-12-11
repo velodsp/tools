@@ -1,5 +1,6 @@
 import type {ChannelPeqBandPatch, DspInput, DspOutput} from "../../dsp/protocol.ts";
 import {useEffect, useMemo, useRef, useState} from "react";
+import {getDefaultPeqDspShape} from "../Channel/parseUtils.ts";
 
 interface OptimisticEdit {
   id: number;
@@ -9,12 +10,12 @@ interface OptimisticEdit {
 }
 
 export function useOptimisticPeq({
-                            channel,
-                            channelIdx,
-                            channelType,
-                            revision,
-                            setChannelPeqBand
-                          }: {
+                                   channel,
+                                   channelIdx,
+                                   channelType,
+                                   revision,
+                                   setChannelPeqBand
+                                 }: {
   channel: DspInput | DspOutput;
   channelIdx: number;
   channelType: "input" | "output";
@@ -65,7 +66,21 @@ export function useOptimisticPeq({
         bands: channel.peq.bands.map((serverBand, index) =>
           edits
             .filter(edit => edit.band === index)
-            .reduce((band, edit) => ({...band, ...edit.patch}), serverBand))
+            .reduce((band, edit) => {
+              const {filter_type, ...patch} = edit.patch;
+
+              const nextBand = {...band, ...patch, ...(filter_type !== undefined ? {type: filter_type} : {})};
+
+              if (filter_type !== undefined && patch.q === undefined) {
+                const defaultShape = getDefaultPeqDspShape(filter_type);
+
+                if (defaultShape !== null) {
+                  nextBand.q = defaultShape;
+                }
+              }
+
+              return nextBand;
+            }, serverBand))
       }
     };
   }, [channel, edits]);

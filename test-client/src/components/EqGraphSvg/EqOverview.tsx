@@ -8,7 +8,7 @@ import s from "./EqGraphSvg.module.css";
 const MIN_HZ = 10;
 const MAX_HZ = 20_000;
 
-const DEFAULT_MAX_ABS_DB = 16;
+const DEFAULT_MAX_ABS_DB = 12;
 const MIN_MAX_ABS_DB = 4;
 const MAX_MAX_ABS_DB = 40;
 const DB_ZOOM_STEP = 2;

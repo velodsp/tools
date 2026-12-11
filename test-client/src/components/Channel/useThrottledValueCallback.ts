@@ -1,9 +1,9 @@
 import {useCallback, useEffect, useRef} from "react";
 
-export function useThrottledValueCallback(callback: (value: number) => void, intervalMs: number) {
+export function useThrottledValueCallback<T>(callback: (value: T) => void, intervalMs: number) {
   const lastCall = useRef(0);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingValue = useRef<number | undefined>(undefined);
+  const pendingValue = useRef<T | undefined>(undefined);
 
   const invokePending = useCallback(() => {
     if (pendingValue.current === undefined) {
@@ -23,7 +23,7 @@ export function useThrottledValueCallback(callback: (value: number) => void, int
     callback(value);
   }, [callback]);
 
-  const send = useCallback((value: number) => {
+  const send = useCallback((value: T) => {
     pendingValue.current = value;
 
     const now = Date.now();

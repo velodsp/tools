@@ -39,6 +39,7 @@ const ChannelViewContent: FC<ChannelViewContentProps> = ({channel, channelIdx, s
             <p className={s.bandFreq}>Freq</p>
             <p className={s.bandQ}>Q</p>
             <p className={s.bandGain}>Gain</p>
+            <p className={s.bandType}>Type</p>
           </div>
           {
             displayChannel.peq.bands.map(((b, i) => (

@@ -3,7 +3,7 @@ import {type FC} from "react";
 import type {DspInput, DspOutput} from "../../dsp/protocol.ts";
 import {dbToSlider, MAX_CHANNEL_GAIN_DB, MIN_CHANNEL_GAIN_DB, sliderToDb} from "./sliderMappingUtils.ts";
 import classNames from "classnames";
-import {useNumericControl} from "./useNumericControl.ts";
+import {useValueControl} from "./useValueControl.ts";
 import {useToggleControl} from "./useToggleControl.ts";
 import {formatDb, parseDbInput} from "./parseUtils.ts";
 import Fader from "../Fader/Fader.tsx";
@@ -35,7 +35,7 @@ const Channel: FC<ChannelProps> = ({
                                      setChannelPeqEnabled
                                    }) => {
   const navigate = useNavigate();
-  const {value: gain, updateValue: updateGain, flushValue: flushGain} = useNumericControl({
+  const {value: gain, updateValue: updateGain, flushValue: flushGain} = useValueControl<number>({
     authoritativeValue: channel.gain_db,
     revision,
     setValue: setChannelGain,
