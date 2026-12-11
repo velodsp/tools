@@ -1,5 +1,5 @@
 import s from "./ChannelView.module.css";
-import type {ChannelPeqBandPatch, ChannelTarget, FilterType} from "../../dsp/protocol.ts";
+import type {FilterType} from "../../dsp/protocol.ts";
 import EqHs from "../../assets/icons/eq-highshelf.svg?react";
 import EqLs from "../../assets/icons/eq-lowshelf.svg?react";
 import EqP from "../../assets/icons/eq-peaking.svg?react";
@@ -8,11 +8,10 @@ import classNames from "classnames";
 import {Tooltip} from "../Tooltip/Tooltip.tsx";
 import {useValueControl} from "../Channel/useValueControl.ts";
 
-interface PeqFilterButtonProps extends ChannelTarget {
+interface PeqFilterButtonProps {
   filterType: FilterType;
-  setChannelPeqBand: (patch: ChannelPeqBandPatch, band: number) => Promise<number>;
+  setFilterType: (type: FilterType) => Promise<number>;
   revision: number;
-  bandIdx: number;
 }
 
 const filterMap = {
@@ -21,14 +20,14 @@ const filterMap = {
   "high_shelf": {icon: <EqHs/>, displayName: "High Shelf"}
 };
 
-const PeqFilterButton: FC<PeqFilterButtonProps> = ({filterType: _filterType, setChannelPeqBand, revision, channel, channel_type, bandIdx}) => {
+const PeqFilterButton: FC<PeqFilterButtonProps> = ({filterType: _filterType, setFilterType, revision}) => {
   const [filterOptionsOpen, setFilterOptionsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const {value, updateValue} = useValueControl<FilterType>({
     authoritativeValue: _filterType,
     revision,
-    setValue: (value: FilterType) => setChannelPeqBand({filter_type: value, channel, channel_type}, bandIdx),
+    setValue: setFilterType,
     errorMessage: "Could not set band type",
     throttleMs: 0
   })

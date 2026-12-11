@@ -1,6 +1,6 @@
 import classNames from "classnames";
 import s from "./ChannelView.module.css";
-import type {ChannelPeqBandPatch, ChannelTarget, PeqBand} from "../../dsp/protocol.ts";
+import type {ChannelPeqBandPatch, ChannelTarget, FilterType, PeqBand} from "../../dsp/protocol.ts";
 import {type FC, useRef} from "react";
 import {useToggleControl} from "../Channel/useToggleControl.ts";
 import {useValueControl} from "../Channel/useValueControl.ts";
@@ -34,6 +34,28 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
 
   const qRef = useRef(uiQ);
   const gainRef = useRef(band.gain_db);
+
+  const setFilterType = (type: FilterType) => {
+    const gainDb = gainRef.current;
+
+    const nextQ = clampPeqQ(qRef.current, type, gainDb);
+
+    if (nextQ === null) {
+      throw new RangeError("Invalid Q for selected filter type");
+    }
+
+    const request = setChannelPeqBand({
+      filter_type: type,
+      q: encodePeqShape(nextQ, type, gainDb),
+      channel,
+      channel_type
+    }, idx);
+
+    qRef.current = nextQ;
+    setLocalQ(nextQ, request);
+
+    return request;
+  };
 
   const {value: gain, updateValue: updateGain, flushValue: flushGain} = useValueControl<number>({
     authoritativeValue: band.gain_db,
@@ -115,8 +137,7 @@ const PeqBandColumn: FC<PeqBandColumnProps> = ({band, idx, revision, setChannelP
         void flushGain();
       }} parse={val => parseDbInput(val, MIN_PEQ_GAIN_DB, MAX_PEQ_GAIN_DB)} format={formatDb} maxLength={5}
                     unit={"dB"}/>
-      <PeqFilterButton filterType={band.type} bandIdx={idx} setChannelPeqBand={setChannelPeqBand} channel={channel}
-                       channel_type={channel_type} revision={revision}/>
+      <PeqFilterButton filterType={band.type} setFilterType={setFilterType} revision={revision}/>
       <button onClick={() => toggleEnable()}
               className={classNames(s.bandEnable, enableToggled && s.bandEnabled)}>{enableToggled ? "On" : "Off"}</button>
     </div>
